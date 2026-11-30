@@ -1,5 +1,7 @@
 type SiteEnvironment = Readonly<Record<string, string | undefined>>;
 
+export const publicSearchOrigin = 'https://moe-navigation.com';
+
 export function siteOrigin(env: SiteEnvironment = process.env) {
   const value = env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3005';
   const url = new URL(value);
@@ -19,8 +21,21 @@ export function publicHttpsOrigin(value: string) {
   } catch { return false; }
 }
 
+function isVercelDeployment(env: SiteEnvironment) {
+  return Boolean(env.VERCEL || env.VERCEL_ENV || env.VERCEL_TARGET_ENV);
+}
+
+export function publicContentApproved(env: SiteEnvironment = process.env) {
+  if (!isVercelDeployment(env)) return env.SITE_CONTENT_APPROVED === 'true';
+  // Custom environments have their own target name. Both identifiers, when
+  // present, must agree before the canonical site's launch policy applies.
+  const targets = [env.VERCEL_ENV, env.VERCEL_TARGET_ENV].filter(Boolean);
+  return targets.length > 0 && targets.every(target => target === 'production')
+    && publicHttpsOrigin(env.NEXT_PUBLIC_SITE_URL || '') && siteOrigin(env) === publicSearchOrigin;
+}
+
 export function indexingEnabled(env: SiteEnvironment = process.env) {
-  return env.SITE_INDEXING_ENABLED === 'true' && env.SITE_CONTENT_APPROVED === 'true'
-    && env.NODE_ENV === 'production' && (!env.VERCEL_ENV || env.VERCEL_ENV === 'production')
-    && publicHttpsOrigin(env.NEXT_PUBLIC_SITE_URL || '');
+  return env.NODE_ENV === 'production' && env.SITE_INDEXING_PAUSED?.trim() !== 'true'
+    && publicHttpsOrigin(env.NEXT_PUBLIC_SITE_URL || '') && publicContentApproved(env)
+    && (isVercelDeployment(env) || env.SITE_INDEXING_ENABLED === 'true');
 }

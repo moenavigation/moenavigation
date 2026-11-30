@@ -45,14 +45,14 @@ The static `/favicon.ico` and `/icon.svg` assets should respond without MongoDB.
 
 ## Content and indexing
 
-The public search launch for `https://moe-navigation.com` is configured in `vercel.mjs`. On the production deployment it supplies both server flags during the build and at runtime:
+The public search launch for `https://moe-navigation.com` is recorded in `src/lib/site-config.ts`. Only a production Vercel deployment configured with that origin enables indexing. Preview and custom environments stay excluded. Deployment aliases receive a `noindex` response header, and CMS pages allow crawlers to read their own `noindex` metadata.
+
+To suspend indexing, set `SITE_INDEXING_PAUSED=true` in the Production environment and redeploy. On self-hosted deployments, public HTTPS and production mode are required as well as both server flags:
 
 ```dotenv
 SITE_CONTENT_APPROVED=true
 SITE_INDEXING_ENABLED=true
 ```
-
-The runtime also requires production mode, a public HTTPS origin, and either no `VERCEL_ENV` or `VERCEL_ENV=production`. The launch configuration applies only to the canonical production site. To pause its indexing, change `SITE_INDEXING_ENABLED` in the release configuration to `false` and redeploy. Preview deployments stay noindex. CMS pages keep their own noindex metadata and allow crawlers to read it.
 
 The current Project, News, and Route examples remain visible by owner choice
 with generic wording. They do not establish completed work, reported events,

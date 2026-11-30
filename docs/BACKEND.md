@@ -32,8 +32,9 @@ Keep these values in the repository-root `.env.local`:
 | `RESEND_API_KEY` | Optional server key for enquiry notifications |
 | `ENQUIRY_EMAIL_FROM` | Optional plain address on the verified sending domain |
 | `ENQUIRY_EMAIL_TO` | Optional private notification recipient, separate from the public company email |
-| `SITE_CONTENT_APPROVED` | Set `true` only after the owner approves actual public content |
-| `SITE_INDEXING_ENABLED` | Explicit indexing switch; production HTTPS and content approval are also required |
+| `SITE_CONTENT_APPROVED` | Self-hosted deployment approval for public content |
+| `SITE_INDEXING_ENABLED` | Self-hosted opt-in for public indexing on a production HTTPS origin |
+| `SITE_INDEXING_PAUSED` | Set to `true` and redeploy to suspend indexing on any host |
 
 MongoDB must support transactions, as MongoDB Atlas and replica sets do.
 The database user needs read, write, and index-creation permissions on the

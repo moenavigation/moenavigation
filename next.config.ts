@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { publicSearchOrigin, siteOrigin } from "./src/lib/site-config";
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
@@ -29,7 +30,11 @@ const config: NextConfig = {
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-    ] }];
+    ] }, ...(siteOrigin() === publicSearchOrigin ? [{
+      source: '/:path*',
+      missing: [{ type: 'host' as const, value: 'moe-navigation\\.com' }],
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+    }] : [])];
   },
 };
 export default config;

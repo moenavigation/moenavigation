@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { enquiryRecipientList } from '../src/lib/enquiry-email';
-import { indexingEnabled, publicHttpsOrigin } from '../src/lib/site-config';
+import { indexingEnabled, publicContentApproved, publicHttpsOrigin } from '../src/lib/site-config';
 import { isBundledContentPhoto } from '../src/server/retired-photos';
 import { isBundledHomeSlide } from '../src/lib/home-slides';
 
@@ -18,7 +18,7 @@ export function configurationChecks(env: Environment): ReleaseCheck[] {
   return [
     result('Server configuration', missing.length === 0, missing.length ? `Missing variables: ${missing.join(', ')}` : 'Required server variables are present; values are not printed.'),
     result('Public HTTPS origin', publicHttpsOrigin(env.NEXT_PUBLIC_SITE_URL || ''), 'Checks origin syntax only. Domain ownership, DNS, certificate and the deployed site need independent verification.'),
-    result('Business content approval', env.SITE_CONTENT_APPROVED === 'true', 'Checks the configured approval flag only; it cannot independently verify owner approval or the accuracy of company facts and media.'),
+    result('Business content approval', publicContentApproved(env), 'Checks the configured public search release. Business facts and media require separate editorial review.'),
     result('Production search indexing', indexingEnabled(env), 'Checks launch flags and this process runtime only. Confirm deployed production indexing separately; previews must remain excluded.', 'review'),
   ];
 }
