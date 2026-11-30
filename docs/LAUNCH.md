@@ -2,10 +2,9 @@
 
 ## Current decisions
 
-- Intended domain supplied by the owner: **https://moe-navigation.com/**.
+- The production domain is **https://moe-navigation.com/**.
 - Dev and Admin manage the private enquiry-notification recipient list in CMS Enquiries. The legacy server recipient is only a fallback before the first saved list; an empty saved list pauses mail.
-- Public deployment is not performed by the implementation workflow. DNS ownership, hosting access and production settings still require verification.
-- Draft branding and copy may be prepared, but generated material does not verify company facts. Keep search indexing disabled until the owner approves the actual public content.
+- Pushing to `main` deploys the site through the project's Vercel integration. Verify public indexing on the canonical domain after deployment.
 
 ## Read-only readiness check
 
@@ -46,14 +45,14 @@ The static `/favicon.ico` and `/icon.svg` assets should respond without MongoDB.
 
 ## Content and indexing
 
-Complete [CONTENT_APPROVAL.md](CONTENT_APPROVAL.md), then set both server flags deliberately:
+The public search launch for `https://moe-navigation.com` is configured in `vercel.mjs`. On the production deployment it supplies both server flags during the build and at runtime:
 
 ```dotenv
 SITE_CONTENT_APPROVED=true
 SITE_INDEXING_ENABLED=true
 ```
 
-The runtime additionally requires production mode, a public HTTPS origin, and either no `VERCEL_ENV` or `VERCEL_ENV=production`. Preview deployments stay noindex. Until approval, keep both flags false.
+The runtime also requires production mode, a public HTTPS origin, and either no `VERCEL_ENV` or `VERCEL_ENV=production`. The launch configuration applies only to the canonical production site. To pause its indexing, change `SITE_INDEXING_ENABLED` in the release configuration to `false` and redeploy. Preview deployments stay noindex. CMS pages keep their own noindex metadata and allow crawlers to read it.
 
 The current Project, News, and Route examples remain visible by owner choice
 with generic wording. They do not establish completed work, reported events,
@@ -66,7 +65,7 @@ Eight vessels without specifications, provisional wording and the optional
 public email still need owner review. The local origin remains localhost;
 the deployed canonical origin is correct. See the
 [preproduction report](PREPRODUCTION_2026-10-31.md) for executed checks and
-remaining acceptance. Keep indexing off until the public content is approved.
+remaining acceptance from that audit.
 
 Inspect actual deployed `/robots.txt`, `/sitemap.xml`, Thai/English canonicals, hreflang, page titles, descriptions, sharing images, and CMS noindex behavior. Submit the sitemap to the owner's search-console account only after the approved launch. The flags express the owner's approval; they cannot independently prove the accuracy of business claims or ownership of a domain.
 

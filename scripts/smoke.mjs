@@ -72,6 +72,9 @@ while(queue.length) {
       assert.match(html,/role="status"[^>]*aria-live="polite"/,`${path} accessible session loading status`);
     }else assert.equal((html.match(/<h1(?:\s|>)/g)||[]).length,1,`${path} one primary heading`);
     assert.match(html,indexed && path!=='/cms' ? /<meta name="robots" content="index, follow"\s*\/>/ : /<meta name="robots" content="noindex, nofollow"\s*\/>/,`${path} indexing policy`);
+    if (indexed && path !== '/cms') {
+      assert.doesNotMatch(response.headers.get('x-robots-tag') || '', /\b(?:noindex|none)\b/i, `${path} HTTP indexing policy`);
+    }
     if(path!=='/cms') {
       assert.match(html,/<link rel="canonical"/,`${path} canonical`);
       assert.match(html,/hrefLang="th"/,`${path} Thai alternate`);
@@ -164,6 +167,14 @@ try{
   assert.equal(target.pathname+target.search,'/th?campaign=return','Remembered homepage preserves query');
   assert.match(response.headers.get('cache-control')||'',/no-store/i,'Language preference redirect is not cached');
 }catch(error){errors.push(error.message);}
-assert.match(await (await fetch(new URL('/robots.txt',base))).text(),indexed ? /Allow: \// : /Disallow: \/(?:\r?\n|$)/);
+const robots = await (await fetch(new URL('/robots.txt',base))).text();
+if (indexed) {
+  assert.match(robots, /^Allow: \/\s*$/im);
+  assert.doesNotMatch(robots, /^Disallow: \/(?:\s*$|(?:en\/|th\/)?cms)/im);
+  assert.match(robots, /^Disallow: \/api\/\s*$/im);
+  assert.equal(robots.match(/^Sitemap:\s*(\S+)/im)?.[1], new URL('/sitemap.xml',base).href);
+} else {
+  assert.match(robots, /^Disallow: \/\s*$/im);
+}
 assert.match(await (await fetch(new URL('/sitemap.xml',base))).text(),/<xhtml:link/);
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}else{console.log(`PASS: ${seen.size} linked routes, ${assets.size} Cloudinary image URLs (originals and responsive deliveries), ${bundledAssets.size} approved bundled images, ${videoAssets.size} video files, localized HTML/metadata/navigation, 4 invalid routes, legacy and preference redirects, robots and sitemap.`);}

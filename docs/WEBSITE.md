@@ -265,6 +265,5 @@ browser workflows as well as HTTP tests: navigation from a scrolled page,
 both languages, narrow layouts, the CMS drawer and editor, image preparation,
 save failures, media selection, contact validation, and inbox updates.
 
-The site continues to request **noindex, nofollow**, and `robots.txt`
-disallows crawling while illustrative content and launch details are pending.
-Enabling indexing and public deployment require a separate release decision.
+The canonical production site allows indexing of published public pages.
+The CMS and preview deployments use `noindex`. See the [launch guide](LAUNCH.md).

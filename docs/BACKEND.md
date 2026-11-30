@@ -609,9 +609,8 @@ policy appropriate to the business. Local browser drafts are not a backup.
 The encrypted CLI backup and isolated restore rehearsal are documented in
 [RECOVERY.md](RECOVERY.md); keep its recovery key separate from the archive.
 
-The site retains `noindex, nofollow` and its crawling restriction while
-illustrative company content and launch details are under review. Public
-deployment and enabling indexing are separate release decisions.
+The canonical production site allows public indexing. Previews and CMS pages
+use `noindex, nofollow`. The production flags and rollback are in the [launch guide](LAUNCH.md).
 
 
 ## Provider usage monitor
