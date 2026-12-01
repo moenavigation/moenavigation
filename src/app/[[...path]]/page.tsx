@@ -94,11 +94,38 @@ async function PublicPage({ locale, page, slug, current }: { locale: Locale; pag
   // A record can be trashed while the remaining data is loading. Still use the
   // framework's noindex recovery page if it disappeared after the route check.
   if (!records.some(record => record.type === (slug ? detailTypes[page] : 'Page') && record.id === (slug || page || 'home'))) notFound();
-  const organization = !page && indexingEnabled() ? {
-    '@context': 'https://schema.org', '@type': 'Organization',
-    name: local(locale, settings.companyName, settings.companyNameTh), url: siteOrigin(),
-    ...(settings.phone ? { telephone: settings.phone } : {}), ...(settings.email ? { email: settings.email } : {}),
-    ...(local(locale, settings.officeAddress, settings.officeAddressTh) ? { address: local(locale, settings.officeAddress, settings.officeAddressTh) } : {}),
-  } : null;
-  return <PublicContentProvider records={records} settings={settings} fleetLinks={fleetLinks}>{organization && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replace(/</g, '\\u003c') }} />}<SiteShell locale={locale} current={current}>{page ? <ContentPage key={`${locale}/${current}`} locale={locale} page={page} slug={slug} /> : <Home locale={locale} />}</SiteShell></PublicContentProvider>;
+  let structuredData;
+  if (!page && indexingEnabled()) {
+    const homeUrl = new URL('/', siteOrigin()).href;
+    const organizationId = homeUrl + '#organization';
+    const address = local(locale, settings.officeAddress, settings.officeAddressTh);
+    structuredData = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebSite',
+          '@id': homeUrl + '#website',
+          url: homeUrl,
+          name: settings.companyName,
+          alternateName: settings.companyNameTh,
+          inLanguage: ['en', 'th'],
+          publisher: { '@id': organizationId },
+        },
+        {
+          '@type': 'Organization',
+          '@id': organizationId,
+          url: homeUrl,
+          name: local(locale, settings.companyName, settings.companyNameTh),
+          logo: new URL('/brand/moe-logo.svg', homeUrl).href,
+          ...(settings.phone ? { telephone: settings.phone } : {}),
+          ...(settings.email ? { email: settings.email } : {}),
+          ...(address ? { address } : {}),
+        },
+      ],
+    };
+  }
+  return <PublicContentProvider records={records} settings={settings} fleetLinks={fleetLinks}>
+    {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />}
+    <SiteShell locale={locale} current={current}>{page ? <ContentPage key={`${locale}/${current}`} locale={locale} page={page} slug={slug} /> : <Home locale={locale} />}</SiteShell>
+  </PublicContentProvider>;
 }

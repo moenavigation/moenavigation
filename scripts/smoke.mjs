@@ -40,6 +40,34 @@ const fetchHeaders=async(input,options)=>{
   return result;
 };
 const attr=(html,name)=>[...html.matchAll(new RegExp(`\\s${name}="([^"]+)"`,'gi'))].map(m=>m[1].replaceAll('&amp;','&'));
+const faviconPath = '/brand/moe-favicon.png';
+function checkPublicIcons(markup, siteOrigin, label) {
+  const icons = (markup.match(/<link\b[^>]*>/gi) || [])
+    .filter(tag => attr(tag, 'rel')[0]?.toLowerCase().split(/\s+/).includes('icon'))
+    .map(tag => ({ url: new URL(attr(tag, 'href')[0], siteOrigin), type: attr(tag, 'type')[0], sizes: attr(tag, 'sizes')[0] }));
+  assert(icons.some(icon => icon.url.href === new URL(faviconPath, siteOrigin).href
+    && icon.type === 'image/png' && icon.sizes === '192x192'), `${label} stable 192×192 PNG favicon`);
+  assert(icons.some(icon => icon.url.origin === siteOrigin && icon.url.pathname === '/icon.svg'
+    && icon.type === 'image/svg+xml'), `${label} SVG favicon fallback`);
+  assert(icons.some(icon => icon.url.origin === siteOrigin && icon.url.pathname === '/favicon.ico'
+    && ['image/x-icon', 'image/vnd.microsoft.icon'].includes(icon.type)), `${label} ICO favicon fallback`);
+}
+
+function checkHomepageIdentity(html, siteOrigin, path) {
+  const entities = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(([, attributes]) => attr(attributes, 'type').includes('application/ld+json'))
+    .flatMap(([, , json]) => {
+      const document = JSON.parse(json);
+      return document['@graph'] || document;
+    });
+  const organization = entities.find(item => item['@type'] === 'Organization');
+  const website = entities.find(item => item['@type'] === 'WebSite');
+  assert(organization && website, `${path} Organization and WebSite structured data`);
+  assert.equal(organization.logo?.url || organization.logo, new URL('/brand/moe-logo.svg', siteOrigin).href, `${path} public company logo`);
+  assert.equal(new URL(website.url).href, new URL('/', siteOrigin).href, `${path} canonical WebSite URL`);
+  assert(website.name?.trim(), `${path} WebSite name`);
+  assert(organization['@id'] && organization['@id'] === website.publisher?.['@id'], `${path} WebSite publisher matches the Organization`);
+}
 const documentLanguage=path=>path==='/th'||path.startsWith('/th/')?'th':'en';
 const linkPath=(html,rel,language)=>{
   const tag=(html.match(/<link\b[^>]*>/g)||[]).find(value=>attr(value,'rel').includes(rel)&&(!language||attr(value,'hrefLang').includes(language)));
@@ -137,8 +165,32 @@ while(queue.length) {
       const pathname=new URL(link,base).pathname;
       if(!seen.has(pathname))queue.push(pathname);
     }
+    if (path !== '/cms') checkPublicIcons(html, siteOrigin, path);
+    if (indexed && (path === '/' || path === '/th')) checkHomepageIdentity(html, siteOrigin, path);
   }catch(error){errors.push(error.message);}
 }
+// Google extracts its favicon from the homepage head before any client scripts run.
+const googlebot = 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+for (const path of ['/', '/th']) {
+  try {
+    const response = await fetch(new URL(path, base), { headers: { 'User-Agent': googlebot }, redirect: 'manual' });
+    assert.equal(response.status, 200, `${path} Googlebot response`);
+    const head = (await response.text()).match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
+    assert(head, `${path} Googlebot document head`);
+    checkPublicIcons(head, new URL(base).origin, `${path} Googlebot head`);
+  } catch (error) { errors.push(error.message); }
+}
+try {
+  const response = await fetch(new URL(faviconPath, base), { headers: { 'User-Agent': 'Googlebot-Image/1.0' }, redirect: 'manual' });
+  assert.equal(response.status, 200, 'Public PNG favicon response');
+  assert.match(response.headers.get('content-type') || '', /^image\/png(?:;|$)/i, 'PNG favicon content type');
+  if (indexed) assert.doesNotMatch(response.headers.get('x-robots-tag') || '', /\b(?:noindex|noimageindex|none)\b/i, 'PNG favicon crawler header');
+  const png = Buffer.from(await response.arrayBuffer());
+  assert(png.length >= 33 && png.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')), 'PNG favicon file signature');
+  assert.equal(png.readUInt32BE(8), 13, 'PNG IHDR length');
+  assert.equal(png.toString('ascii', 12, 16), 'IHDR', 'PNG favicon image header');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [192, 192], 'PNG favicon pixel dimensions');
+} catch (error) { errors.push(error.message); }
 for(const path of [...assets,...bundledAssets]) {
   try{const response=await fetchHeaders(new URL(path,base));assert.equal(response.status,200,`${path} available`);assert.match(response.headers.get('content-type')||'',/^image\//,`${path} image content type`);}catch(error){errors.push(error.message);}
 }
